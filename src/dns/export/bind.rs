@@ -1,4 +1,4 @@
-use chrono::Utc;
+use time::OffsetDateTime;
 
 use crate::dns::{DnsRecord, DnsZone, RecordType};
 
@@ -19,7 +19,7 @@ impl ZoneExporter for BindExporter {
         out.push_str(&format!("$TTL {}\n", zone.ttl_default));
 
         // SOA record — serial derived from current timestamp
-        let serial = Utc::now().format("%Y%m%d%H").to_string();
+        let serial = OffsetDateTime::now_utc().format(&time::macros::format_description!("[year][month][day][hour]")).expect("valid UTC serial");
         out.push_str(&format!(
             "@ IN SOA {} {} (\n    {} ; serial\n    {} ; refresh\n    {} ; retry\n    {} ; expire\n    {} ; minimum\n)\n",
             soa.mname, soa.rname, serial, soa.refresh, soa.retry, soa.expire, soa.minimum,

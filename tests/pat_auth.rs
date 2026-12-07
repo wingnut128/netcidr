@@ -6,6 +6,8 @@
 //! Phase 4 will add the `/me/tokens` endpoints; the middleware tests
 //! only need the verifier to work end-to-end.
 
+use netcidr::timestamps::TimestampExt;
+
 use std::sync::Arc;
 
 mod store_support;
@@ -110,11 +112,11 @@ async fn req(router: &axum::Router, uri: &str, bearer: &str) -> (StatusCode, Str
 }
 
 fn future_rfc3339() -> String {
-    (chrono::Utc::now() + chrono::Duration::days(30)).to_rfc3339()
+    (time::OffsetDateTime::now_utc() + time::Duration::days(30)).to_rfc3339()
 }
 
 fn past_rfc3339() -> String {
-    (chrono::Utc::now() - chrono::Duration::days(1)).to_rfc3339()
+    (time::OffsetDateTime::now_utc() - time::Duration::days(1)).to_rfc3339()
 }
 
 #[tokio::test]
@@ -146,7 +148,7 @@ async fn revoked_pat_is_unauthorized() {
     let h = build_harness(Vec::new()).await;
     let (token, id) = mint_pat(&h.store, &h.pepper, &future_rfc3339(), OWNER_EMAIL).await;
 
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = time::OffsetDateTime::now_utc().to_rfc3339();
     h.store
         .pat_revoke(OWNER_EMAIL, OWNER_SUB, &id, &now)
         .await

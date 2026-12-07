@@ -1,3 +1,4 @@
+use crate::timestamps::TimestampExt;
 use serde::{Deserialize, Serialize};
 
 use crate::auth::Role;
@@ -61,7 +62,7 @@ impl CidrBlock {
         tenant_id: &str,
         input: &CreateCidrBlock,
         id: String,
-        now: chrono::DateTime<chrono::Utc>,
+        now: time::OffsetDateTime,
     ) -> crate::error::Result<Self> {
         let (network, broadcast, prefix, total, ip_version) =
             crate::ipam::parse_cidr_metadata(&input.cidr)?;
@@ -91,7 +92,7 @@ impl Allocation {
         tenant_id: &str,
         input: &CreateAllocation,
         id: String,
-        now: chrono::DateTime<chrono::Utc>,
+        now: time::OffsetDateTime,
     ) -> crate::error::Result<Self> {
         let (network, broadcast, prefix, total, _ip_version) =
             crate::ipam::parse_cidr_metadata(&input.cidr)?;
@@ -119,7 +120,7 @@ impl Allocation {
             released_at: None,
             expires_at: input
                 .ttl_seconds
-                .map(|ttl| (now + chrono::Duration::seconds(ttl as i64)).to_rfc3339()),
+                .map(|ttl| (now + time::Duration::seconds(ttl as i64)).to_rfc3339()),
         })
     }
 }

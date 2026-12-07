@@ -5,6 +5,8 @@
 //! and auth middleware: owner identity, create validation, expiry calculation,
 //! active-token verification, allowlist re-checks, and last-used updates.
 
+use crate::timestamps::TimestampExt;
+
 use std::sync::Arc;
 
 use tracing::warn;
@@ -92,7 +94,7 @@ impl PatLifecycle {
     ) -> Result<MintedPat> {
         let name = validate_name(&request.name)?;
         let days = validate_expires_in_days(request.expires_in_days)?;
-        let now = chrono::Utc::now();
+        let now = time::OffsetDateTime::now_utc();
 
         // The secret is generated outside the unit; only its public prefix
         // and peppered hash enter the decision and the store.
@@ -104,7 +106,7 @@ impl PatLifecycle {
             prefix: minted.prefix,
             token_hash: minted.hash.to_vec(),
             now: now.to_rfc3339(),
-            expires_at: (now + chrono::Duration::days(days as i64)).to_rfc3339(),
+            expires_at: (now + time::Duration::days(days as i64)).to_rfc3339(),
             limit: self.max_pats_per_tenant,
         };
         let summary = self.run(&owner.tenant_id, mutation).await?;
@@ -233,7 +235,7 @@ pub async fn verify_bearer_token(
     token: &str,
 ) -> std::result::Result<VerifiedPat, VerifyPatError> {
     let hash = pat::hash_for_lookup(token, pepper).ok_or(VerifyPatError::Unauthorized)?;
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = time::OffsetDateTime::now_utc().to_rfc3339();
     let row = store
         .pat_get_by_hash(&hash, &now)
         .await
@@ -427,7 +429,7 @@ impl Mutation for RevokePat {
 mod tests {
     use std::sync::Arc;
 
-    use chrono::{TimeZone, Utc};
+    
 
     use super::*;
     use crate::audit_context::AuditContext;
@@ -442,7 +444,7 @@ mod tests {
     }
 
     fn decide<M: Mutation>(m: M, rows: Vec<Rows>) -> Result<Decision<M::Output>> {
-        let now = Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap();
+        let now = time::macros::datetime!(2026-10-01 12:00 UTC);
         let cx = DecideCtx::new(now, AuditContext::default(), Arc::new(UuidIds));
         let mut set = ReadSet::default();
         let reads = m.reads(&mut set);

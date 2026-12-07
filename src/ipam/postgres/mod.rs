@@ -1,7 +1,9 @@
+use crate::timestamps::TimestampExt;
+
 mod migrations;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use time::OffsetDateTime;
 use std::time::Duration;
 
 use sqlx::postgres::PgPoolOptions;
@@ -43,7 +45,7 @@ impl PostgresStore {
     }
 
     fn now() -> String {
-        Utc::now().to_rfc3339()
+        OffsetDateTime::now_utc().to_rfc3339()
     }
 
     async fn load_tags_for_allocation(

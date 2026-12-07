@@ -116,8 +116,8 @@ struct TokenErrorResponse {
 /// instant, matching the timestamp convention used elsewhere in the
 /// project.
 pub fn expiry_from_now(expires_in: u64) -> String {
-    let expires_at = chrono::Utc::now() + chrono::Duration::seconds(expires_in as i64);
-    expires_at.to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+    let expires_at = time::OffsetDateTime::now_utc() + time::Duration::seconds(expires_in as i64);
+    expires_at.format(&time::macros::format_description!("[year]-[month]-[day]T[hour]:[minute]:[second]Z")).expect("valid UTC timestamp")
 }
 
 async fn post_token_form(token_endpoint: &str, form: &[(&str, &str)]) -> Result<TokenResponse> {

@@ -6,6 +6,8 @@
 //! become a create and an update rather than a unique-constraint failure.
 //! Every write appends its history entry in the same Change.
 
+use crate::timestamps::TimestampExt;
+
 use crate::error::{NetcidrError, Result};
 use crate::ipam::models::{
     Allocation, ChangeKind, CreateHostnamePointer, HostnamePointer, HostnamePointerHistoryEntry,
@@ -199,7 +201,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use chrono::{DateTime, TimeZone, Utc};
+    use time::OffsetDateTime;
 
     use super::*;
     use crate::audit_context::AuditContext;
@@ -216,8 +218,8 @@ mod tests {
         }
     }
 
-    fn noon() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn noon() -> OffsetDateTime {
+        time::macros::datetime!(2026-10-01 12:00 UTC)
     }
 
     fn decide<M: Mutation>(m: M, rows: Vec<Rows>) -> Result<Decision<M::Output>> {

@@ -1,10 +1,12 @@
+use crate::timestamps::TimestampExt;
+
 /// Public so upgrade-rehearsal tests can rebuild a previous release's
 /// schema by applying a prefix of the migration list.
 pub mod migrations;
 mod pool;
 
 use async_trait::async_trait;
-use chrono::Utc;
+use time::OffsetDateTime;
 use r2d2::Pool;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::path::Path;
@@ -92,7 +94,7 @@ impl SqliteStore {
     }
 
     fn now() -> String {
-        Utc::now().to_rfc3339()
+        OffsetDateTime::now_utc().to_rfc3339()
     }
 
     fn load_tags_for_allocation(
@@ -1475,7 +1477,7 @@ mod tests {
                 tenant_id,
                 input,
                 uuid::Uuid::new_v4().to_string(),
-                Utc::now(),
+                OffsetDateTime::now_utc(),
             )?;
             commit(self, tenant_id, Write::InsertCidrBlock(block.clone())).await?;
             Ok(block)
@@ -1490,7 +1492,7 @@ mod tests {
                 tenant_id,
                 input,
                 uuid::Uuid::new_v4().to_string(),
-                Utc::now(),
+                OffsetDateTime::now_utc(),
             )?;
             commit(self, tenant_id, Write::InsertAllocation(alloc.clone())).await?;
             Ok(alloc)
@@ -1540,7 +1542,7 @@ mod tests {
                 prefix: input.prefix.clone(),
                 token_hash: input.token_hash.clone(),
                 role: input.role,
-                created_at: Utc::now().to_rfc3339(),
+                created_at: OffsetDateTime::now_utc().to_rfc3339(),
                 expires_at: input.expires_at.clone(),
                 last_used_at: None,
                 revoked_at: None,

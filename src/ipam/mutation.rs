@@ -7,11 +7,13 @@
 //! [`IpamStore::transact`] unit, so the change, its audit rows, and its
 //! idempotency record commit together or not at all.
 
+use crate::timestamps::TimestampExt;
+
 use std::marker::PhantomData;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Serialize, de::DeserializeOwned};
 
 use crate::audit_context::AuditContext;
@@ -32,7 +34,7 @@ use crate::ipam::store::{
 
 /// Source of "now" for decisions.
 pub trait Clock: Send + Sync {
-    fn now(&self) -> DateTime<Utc>;
+    fn now(&self) -> OffsetDateTime;
 }
 
 /// The wall clock.
@@ -40,8 +42,8 @@ pub trait Clock: Send + Sync {
 pub struct SystemClock;
 
 impl Clock for SystemClock {
-    fn now(&self) -> DateTime<Utc> {
-        Utc::now()
+    fn now(&self) -> OffsetDateTime {
+        OffsetDateTime::now_utc()
     }
 }
 
@@ -64,17 +66,17 @@ impl IdSource for UuidIds {
 /// and a source of new ids. Captured before the unit runs, because the
 /// task-local audit context is not visible on the store's worker thread.
 pub struct DecideCtx {
-    now: DateTime<Utc>,
+    now: OffsetDateTime,
     caller: AuditContext,
     ids: Arc<dyn IdSource>,
 }
 
 impl DecideCtx {
-    pub fn new(now: DateTime<Utc>, caller: AuditContext, ids: Arc<dyn IdSource>) -> Self {
+    pub fn new(now: OffsetDateTime, caller: AuditContext, ids: Arc<dyn IdSource>) -> Self {
         Self { now, caller, ids }
     }
 
-    pub fn now(&self) -> DateTime<Utc> {
+    pub fn now(&self) -> OffsetDateTime {
         self.now
     }
 
@@ -590,7 +592,6 @@ pub async fn execute<M: Mutation>(
 mod tests {
     use std::sync::atomic::AtomicUsize;
 
-    use chrono::TimeZone;
 
     use super::*;
     use crate::ipam::models::CreateCidrBlock;
@@ -599,9 +600,9 @@ mod tests {
 
     const TENANT: &str = "t@example.com";
 
-    struct FixedClock(DateTime<Utc>);
+    struct FixedClock(OffsetDateTime);
     impl Clock for FixedClock {
-        fn now(&self) -> DateTime<Utc> {
+        fn now(&self) -> OffsetDateTime {
             self.0
         }
     }
@@ -614,8 +615,8 @@ mod tests {
         }
     }
 
-    fn noon() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn noon() -> OffsetDateTime {
+        time::macros::datetime!(2026-10-01 12:00 UTC)
     }
 
     /// Reads one cidr block and reports its name; writes nothing.

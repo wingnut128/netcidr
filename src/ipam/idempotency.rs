@@ -19,8 +19,10 @@
 //! `allocate*` endpoints), so the same key reused on a different
 //! endpoint is a fresh request — not a conflict.
 
+use crate::timestamps::TimestampExt;
+
 use axum::http::HeaderMap;
-use chrono::{DateTime, Duration, Utc};
+use time::{Duration, OffsetDateTime};
 use serde::{Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
 
@@ -119,8 +121,8 @@ pub enum Claim<T> {
 
 /// Whether `record` stopped counting at `now`. A timestamp that doesn't
 /// parse counts as expired, so a damaged row can't wedge a key.
-fn is_expired(record: &IdempotencyRecord, now: DateTime<Utc>) -> bool {
-    DateTime::parse_from_rfc3339(&record.expires_at).map_or(true, |at| at <= now)
+fn is_expired(record: &IdempotencyRecord, now: OffsetDateTime) -> bool {
+    OffsetDateTime::parse(&record.expires_at, &time::format_description::well_known::Rfc3339).map_or(true, |at| at <= now)
 }
 
 fn key_scope(tenant_id: &str, spec: &KeySpec) -> LockScope {
@@ -158,8 +160,8 @@ fn record(
     spec: &KeySpec,
     status_code: u16,
     response_body: String,
-    now: DateTime<Utc>,
-    expires_at: DateTime<Utc>,
+    now: OffsetDateTime,
+    expires_at: OffsetDateTime,
 ) -> IdempotencyRecord {
     IdempotencyRecord {
         tenant_id: tenant_id.to_string(),
@@ -181,7 +183,7 @@ fn record(
 /// - A completed record for the same body → `Replay` of its result.
 pub async fn claim<T: DeserializeOwned>(
     store: &dyn IpamStore,
-    now: DateTime<Utc>,
+    now: OffsetDateTime,
     tenant_id: &str,
     spec: &KeySpec,
 ) -> Result<Claim<T>> {
@@ -225,7 +227,7 @@ pub async fn claim<T: DeserializeOwned>(
 /// Complete a claim: store `output` as the key's result for [`TTL`].
 pub async fn complete<T: Serialize + ?Sized>(
     store: &dyn IpamStore,
-    now: DateTime<Utc>,
+    now: OffsetDateTime,
     tenant_id: &str,
     spec: &KeySpec,
     output: &T,
@@ -252,7 +254,7 @@ pub async fn complete<T: Serialize + ?Sized>(
 /// instead of waiting out [`PENDING_TTL`]. The claim is expired in place.
 pub async fn abandon(
     store: &dyn IpamStore,
-    now: DateTime<Utc>,
+    now: OffsetDateTime,
     tenant_id: &str,
     spec: &KeySpec,
 ) -> Result<()> {
@@ -269,7 +271,6 @@ pub async fn abandon(
 
 #[cfg(test)]
 mod tests {
-    use chrono::TimeZone;
 
     use super::*;
     use crate::ipam::sqlite::SqliteStore;
@@ -283,8 +284,8 @@ mod tests {
         store
     }
 
-    fn noon() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn noon() -> OffsetDateTime {
+        time::macros::datetime!(2026-10-01 12:00 UTC)
     }
 
     fn spec(hash: &str) -> KeySpec {
@@ -295,7 +296,7 @@ mod tests {
         }
     }
 
-    async fn claim_at(store: &SqliteStore, now: DateTime<Utc>, hash: &str) -> Result<Claim<u32>> {
+    async fn claim_at(store: &SqliteStore, now: OffsetDateTime, hash: &str) -> Result<Claim<u32>> {
         claim(store, now, TENANT, &spec(hash)).await
     }
 

@@ -285,10 +285,10 @@ const EXPIRY_SKEW_SECONDS: i64 = 60;
 /// timestamp counts as expired — a corrupt cache must never be treated as
 /// a live credential.
 pub fn is_expired(expires_at: &str, skew_secs: i64) -> bool {
-    match chrono::DateTime::parse_from_rfc3339(expires_at) {
+    match time::OffsetDateTime::parse(expires_at, &time::format_description::well_known::Rfc3339) {
         Ok(parsed) => {
-            parsed.with_timezone(&chrono::Utc)
-                <= chrono::Utc::now() + chrono::Duration::seconds(skew_secs)
+            parsed
+                <= time::OffsetDateTime::now_utc() + time::Duration::seconds(skew_secs)
         }
         Err(_) => true,
     }

@@ -6,6 +6,8 @@
 //! concurrent demotions or deletes see each other's effect on the count of
 //! active platform admins instead of both passing a stale check.
 
+use crate::timestamps::TimestampExt;
+
 use std::collections::HashSet;
 
 use crate::audit_context::AuditContext;
@@ -291,14 +293,14 @@ impl Mutation for SeedUsers {
 mod tests {
     use std::sync::Arc;
 
-    use chrono::{DateTime, TimeZone, Utc};
+    use time::OffsetDateTime;
 
     use super::*;
     use crate::ipam::mutation::UuidIds;
     use crate::ipam::store::Rows;
 
-    fn noon() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn noon() -> OffsetDateTime {
+        time::macros::datetime!(2026-10-01 12:00 UTC)
     }
 
     fn decide_as<M: Mutation>(

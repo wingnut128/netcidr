@@ -3,7 +3,7 @@ pub mod export;
 pub mod repository;
 pub mod service;
 
-use chrono::{DateTime, Utc};
+use time::OffsetDateTime;
 use serde::{Deserialize, Serialize};
 use uuid::Uuid;
 
@@ -48,7 +48,8 @@ pub struct DnsZone {
     pub zone_type: ZoneType,
     pub prefix: Option<String>,
     pub ttl_default: u32,
-    pub updated_at: DateTime<Utc>,
+    #[serde(with = "crate::timestamps::serde_utc")]
+    pub updated_at: OffsetDateTime,
 }
 
 #[derive(Debug, Clone, Serialize, Deserialize)]

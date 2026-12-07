@@ -5,6 +5,8 @@
 //! cannot both succeed. These tests prove the invariant, first within one
 //! process and then across processes sharing a database.
 
+use netcidr::timestamps::TimestampExt;
+
 use std::sync::Arc;
 
 use netcidr::error::NetcidrError;
@@ -403,7 +405,7 @@ mod cross_process {
                     Err(e) => panic!("round {round}: unexpected error: {e:?}"),
                 }
             }
-            let now = chrono::Utc::now().to_rfc3339();
+            let now = time::OffsetDateTime::now_utc().to_rfc3339();
             let active = pair.stores[0]
                 .pat_count_active_for_owner(TEST_TENANT, &owner.subject, &now)
                 .await

@@ -27,6 +27,7 @@ pub mod output;
 pub mod pat;
 pub mod pat_lifecycle;
 pub mod tenant;
+pub mod timestamps;
 
 // IPAM persistence layer
 pub mod ipam;

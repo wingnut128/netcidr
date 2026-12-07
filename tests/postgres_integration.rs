@@ -8,6 +8,8 @@
 //!
 //! Run with: `cargo test --features ipam-postgres --test postgres_integration`
 
+use netcidr::timestamps::TimestampExt;
+
 mod store_support;
 
 use store_support::Seed;
@@ -101,7 +103,7 @@ async fn replace(store: &PostgresStore, alloc: Allocation) {
 }
 
 fn released_row(mut alloc: Allocation) -> Allocation {
-    let now = chrono::Utc::now().to_rfc3339();
+    let now = time::OffsetDateTime::now_utc().to_rfc3339();
     alloc.status = AllocationStatus::Released;
     alloc.released_at = Some(now.clone());
     alloc.updated_at = now;
