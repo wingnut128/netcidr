@@ -1053,6 +1053,33 @@ mod tests {
     }
 
     #[test]
+    fn google_id_token_validation_rejects_non_rs256() {
+        let (_, public) = test_keypair();
+        let now = now_seconds();
+        let claims = TestClaims {
+            sub: "test-subject".to_string(),
+            aud: "expected-audience".to_string(),
+            email: None,
+            email_verified: None,
+            iss: "https://accounts.google.com".to_string(),
+            exp: now + 3600,
+            iat: now,
+        };
+        let mut header = Header::new(Algorithm::HS256);
+        header.kid = Some(TEST_KEY_ID.to_string());
+        let jwt = encode(
+            &header,
+            &claims,
+            &EncodingKey::from_secret(b"test-only-secret"),
+        )
+        .expect("sign test token");
+        assert!(
+            validate_google_id_token(&jwt, &["expected-audience".to_string()], &key_map(&public))
+                .is_none()
+        );
+    }
+
+    #[test]
     fn bearer_token_parses_valid_header() {
         let value = HeaderValue::from_static("Bearer test-token");
         assert_eq!(bearer_token(Some(&value)), Some("test-token"));
