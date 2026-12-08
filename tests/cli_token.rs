@@ -14,7 +14,8 @@ use std::sync::Arc;
 use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
-use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+use aws_lc_rs::rsa::{KeyPair, PublicKey};
+use jsonwebtoken::{Algorithm, Header, encode};
 use netcidr::api::{RouterConfig, create_router};
 use netcidr::auth::test_support;
 use netcidr::config::{AuthMode, ServerConfig};
@@ -22,12 +23,13 @@ use netcidr::ipam::operations::IpamOps;
 use netcidr::ipam::sqlite::SqliteStore;
 use netcidr::ipam::store::IpamStore;
 use netcidr::pat::PatPepper;
-use rsa::pkcs8::EncodePrivateKey;
-use rsa::traits::PublicKeyParts;
-use rsa::{RsaPrivateKey, RsaPublicKey};
 use serde::Serialize;
 use serde_json::Value;
 use tokio::sync::Mutex;
+
+#[path = "common/rsa.rs"]
+mod test_rsa;
+use test_rsa::{encoding_key, generate_keypair, public_components};
 
 const TEST_KID: &str = "cli-token-test-key";
 const AUDIENCE: &str = "test-audience";
@@ -47,14 +49,9 @@ struct TestClaims {
     iat: usize,
 }
 
-fn keypair() -> &'static (RsaPrivateKey, RsaPublicKey) {
-    static KEYS: OnceLock<(RsaPrivateKey, RsaPublicKey)> = OnceLock::new();
-    KEYS.get_or_init(|| {
-        let mut rng = rand::thread_rng();
-        let private = RsaPrivateKey::new(&mut rng, 2048).expect("generate test RSA key");
-        let public = RsaPublicKey::from(&private);
-        (private, public)
-    })
+fn keypair() -> &'static (KeyPair, PublicKey) {
+    static KEYS: OnceLock<(KeyPair, PublicKey)> = OnceLock::new();
+    KEYS.get_or_init(generate_keypair)
 }
 
 fn jwks_lock_arc() -> Arc<Mutex<()>> {
@@ -82,15 +79,7 @@ fn sign_id_token(sub: &str, email: &str) -> String {
         exp: now_seconds() + 3600,
         iat: now_seconds(),
     };
-    let pem = private
-        .to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)
-        .expect("encode private key");
-    encode(
-        &header,
-        &claims,
-        &EncodingKey::from_rsa_pem(pem.as_bytes()).expect("decoding key"),
-    )
-    .expect("sign jwt")
+    encode(&header, &claims, &encoding_key(private)).expect("sign jwt")
 }
 
 #[tokio::test(flavor = "multi_thread")]
@@ -98,12 +87,8 @@ async fn cli_create_use_list_revoke_lifecycle() {
     // ----- Stand up the server on a real ephemeral port. -----
     let _jwks_guard = jwks_lock_arc().lock_owned().await;
     let (_, public) = keypair();
-    test_support::install_jwks(
-        TEST_KID,
-        &public.n().to_bytes_be(),
-        &public.e().to_bytes_be(),
-    )
-    .await;
+    let (n, e) = public_components(public);
+    test_support::install_jwks(TEST_KID, n, e).await;
 
     let store = SqliteStore::in_memory().unwrap();
     store.initialize().await.unwrap();

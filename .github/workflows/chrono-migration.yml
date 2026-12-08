@@ -1,0 +1,53 @@
+name: Chrono migration validation
+on:
+  push:
+    branches: [security/replace-chrono-with-time]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    if: github.ref == 'refs/heads/security/replace-chrono-with-time' || github.head_ref == 'security/replace-chrono-with-time'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
+        with:
+          components: rustfmt, clippy
+      - name: Resolve MCP and timestamp dependencies
+        run: |
+          cargo metadata --all-features --locked --format-version 1 > dependency-graph.json
+          python3 - <<'PY'
+          import json, tomllib
+          with open("dependency-graph.json") as f:
+              graph = json.load(f)
+          with open("Cargo.lock", "rb") as f:
+              lock = tomllib.load(f)
+          for packages in (graph["packages"], lock["package"]):
+              if any(p["name"] == "chrono" for p in packages):
+                  raise SystemExit("chrono remains in dependency graph")
+          PY
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+      - name: Publish candidate for review
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: chrono-migration-candidate
+          path: |
+            Cargo.lock
+            src/
+            tests/
+      - name: Test timestamps and MCP
+        run: cargo test --locked --no-default-features --features mcp --lib
+      - name: Compile all feature combinations together
+        run: cargo check --locked --all-features --all-targets
+      - name: Lint
+        run: cargo clippy --locked --no-default-features --features mcp --all-targets -- -D warnings
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        if: always()
+        with:
+          command: check advisories
+          arguments: --all-features

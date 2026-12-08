@@ -21,13 +21,19 @@ fn account(expires_at: &str) -> Account {
 }
 
 fn far_future() -> String {
-    (chrono::Utc::now() + chrono::Duration::hours(1))
-        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+    (time::OffsetDateTime::now_utc() + time::Duration::hours(1))
+        .format(&time::macros::format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
+        ))
+        .expect("valid UTC timestamp")
 }
 
 fn already_past() -> String {
-    (chrono::Utc::now() - chrono::Duration::hours(1))
-        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true)
+    (time::OffsetDateTime::now_utc() - time::Duration::hours(1))
+        .format(&time::macros::format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
+        ))
+        .expect("valid UTC timestamp")
 }
 
 /// A `client_secret` provider that panics if invoked — used to prove a
@@ -46,8 +52,11 @@ fn expiry_respects_the_skew_window() {
     assert!(!is_expired(&far_future(), 60));
     assert!(is_expired(&already_past(), 60));
     // Inside the skew window counts as expired: refresh before it bites.
-    let in_thirty_seconds = (chrono::Utc::now() + chrono::Duration::seconds(30))
-        .to_rfc3339_opts(chrono::SecondsFormat::Secs, true);
+    let in_thirty_seconds = (time::OffsetDateTime::now_utc() + time::Duration::seconds(30))
+        .format(&time::macros::format_description!(
+            "[year]-[month]-[day]T[hour]:[minute]:[second]Z"
+        ))
+        .expect("valid UTC timestamp");
     assert!(is_expired(&in_thirty_seconds, 60));
     // An unparseable timestamp is treated as expired, never as valid.
     assert!(is_expired("not-a-timestamp", 60));

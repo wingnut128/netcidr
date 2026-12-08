@@ -951,13 +951,16 @@ pub mod test_support {
 }
 
 #[cfg(test)]
+#[path = "../tests/common/rsa.rs"]
+mod test_rsa;
+
+#[cfg(test)]
 mod tests {
+    use super::test_rsa::{encoding_key, generate_keypair, public_components};
     use super::*;
+    use aws_lc_rs::rsa::{KeyPair, PublicKey};
     use base64::Engine;
     use jsonwebtoken::{EncodingKey, Header, encode};
-    use rsa::pkcs8::EncodePrivateKey;
-    use rsa::traits::PublicKeyParts;
-    use rsa::{RsaPrivateKey, RsaPublicKey};
     use serde::Serialize;
 
     const TEST_KEY_ID: &str = "test-key";
@@ -984,21 +987,14 @@ mod tests {
         base64::engine::general_purpose::URL_SAFE_NO_PAD.encode(bytes)
     }
 
-    fn test_keypair() -> (RsaPrivateKey, RsaPublicKey) {
-        let mut rng = rand::thread_rng();
-        let private = RsaPrivateKey::new(&mut rng, 2048).expect("generate test RSA key");
-        let public = RsaPublicKey::from(&private);
-        (private, public)
-    }
-
-    fn key_map(public: &RsaPublicKey) -> HashMap<String, GoogleKey> {
-        let n = b64url(&public.n().to_bytes_be());
-        let e = b64url(&public.e().to_bytes_be());
+    fn key_map(public: &PublicKey) -> HashMap<String, GoogleKey> {
+        let (n, e) = public_components(public);
+        let (n, e) = (b64url(n), b64url(e));
         HashMap::from([(TEST_KEY_ID.to_string(), GoogleKey { n, e })])
     }
 
     fn signed_id_token(
-        private: &RsaPrivateKey,
+        private: &KeyPair,
         subject: &str,
         audience: &str,
         issuer: &str,
@@ -1017,15 +1013,7 @@ mod tests {
             exp,
             iat,
         };
-        let pem = private
-            .to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)
-            .expect("encode private key");
-        encode(
-            &header,
-            &claims,
-            &EncodingKey::from_rsa_pem(pem.as_bytes()).expect("decoding key"),
-        )
-        .expect("sign jwt")
+        encode(&header, &claims, &encoding_key(private)).expect("sign jwt")
     }
 
     /// Build a valid, freshly-signed test ID token for `aud`, along with the
@@ -1034,7 +1022,7 @@ mod tests {
     /// `test_support::install_jwks`. Centralizes the keypair + claims setup
     /// so multi-audience tests don't duplicate it.
     fn signed_test_token(aud: &str) -> (String, String, Vec<u8>, Vec<u8>) {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1044,12 +1032,35 @@ mod tests {
             now_seconds(),
             Some(true),
         );
-        (
-            jwt,
-            TEST_KEY_ID.to_string(),
-            public.n().to_bytes_be(),
-            public.e().to_bytes_be(),
+        let (n, e) = public_components(&public);
+        (jwt, TEST_KEY_ID.to_string(), n.to_vec(), e.to_vec())
+    }
+
+    #[test]
+    fn google_id_token_validation_rejects_non_rs256() {
+        let (_, public) = generate_keypair();
+        let now = now_seconds();
+        let claims = TestClaims {
+            sub: "test-subject".to_string(),
+            aud: "expected-audience".to_string(),
+            email: None,
+            email_verified: None,
+            iss: "https://accounts.google.com".to_string(),
+            exp: now + 3600,
+            iat: now,
+        };
+        let mut header = Header::new(Algorithm::HS256);
+        header.kid = Some(TEST_KEY_ID.to_string());
+        let jwt = encode(
+            &header,
+            &claims,
+            &EncodingKey::from_secret(b"test-only-secret"),
         )
+        .expect("sign test token");
+        assert!(
+            validate_google_id_token(&jwt, &["expected-audience".to_string()], &key_map(&public))
+                .is_none()
+        );
     }
 
     #[test]
@@ -1105,7 +1116,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_accepts_valid_signed_token() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let issuer = "https://accounts.google.com";
         let jwt = signed_id_token(
             &private,
@@ -1125,7 +1136,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_accepts_short_form_issuer() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1143,7 +1154,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_bad_audience() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1161,7 +1172,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_bad_issuer() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1179,7 +1190,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_unknown_key_id() {
-        let (private, _public) = test_keypair();
+        let (private, _public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1202,8 +1213,8 @@ mod tests {
         // `rejects_malformed_jwt` fails at parsing. This one signs with a key
         // that is not the one published under `TEST_KEY_ID`, so the header,
         // claims and key id all line up and only the signature is wrong.
-        let (forged_private, _forged_public) = test_keypair();
-        let (genuine_private, genuine_public) = test_keypair();
+        let (forged_private, _forged_public) = generate_keypair();
+        let (genuine_private, genuine_public) = generate_keypair();
         let subject = "117290938723847238472";
         let audience = "expected-audience";
         let issuer = "https://accounts.google.com";
@@ -1244,7 +1255,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_expired_token() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1262,7 +1273,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_future_issued_token() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let future = now_seconds() + 3600;
         let jwt = signed_id_token(
             &private,
@@ -1302,7 +1313,7 @@ mod tests {
 
     #[tokio::test]
     async fn oidc_auth_drops_email_when_unverified() {
-        let (private, public) = test_keypair();
+        let (private, public) = generate_keypair();
         let jwt = signed_id_token(
             &private,
             "117290938723847238472",
@@ -1342,7 +1353,7 @@ mod tests {
 
     #[test]
     fn google_id_token_validation_rejects_malformed_jwt() {
-        let (_private, public) = test_keypair();
+        let (_private, public) = generate_keypair();
         assert!(
             validate_google_id_token(
                 "not-a-jwt",

@@ -5,6 +5,8 @@
 //! derived network metadata, TTL expiry, and status transitions. The
 //! adapters only persist the rows these decisions produce.
 
+use crate::timestamps::TimestampExt;
+
 use super::{
     IpRange, find_free_blocks, parse_range, range_contains, ranges_overlap,
     validate_same_ip_version,
@@ -514,7 +516,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
-    use chrono::{DateTime, Duration, TimeZone, Utc};
+    use time::{Duration, OffsetDateTime};
 
     use super::*;
     use crate::audit_context::AuditContext;
@@ -532,8 +534,8 @@ mod tests {
         }
     }
 
-    fn noon() -> DateTime<Utc> {
-        Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap()
+    fn noon() -> OffsetDateTime {
+        time::macros::datetime!(2026-10-01 12:00 UTC)
     }
 
     fn cx() -> DecideCtx {

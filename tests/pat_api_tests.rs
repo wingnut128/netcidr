@@ -6,6 +6,8 @@
 //! lifecycle, cross-tenant isolation, validation, and the
 //! "plaintext-once" contract.
 
+use netcidr::timestamps::TimestampExt;
+
 use std::sync::Arc;
 
 mod store_support;
@@ -14,10 +16,11 @@ use std::sync::OnceLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 use store_support::Seed;
 
+use aws_lc_rs::rsa::{KeyPair, PublicKey};
 use axum::body::Body;
 use axum::http::{Request, StatusCode, header};
 use http_body_util::BodyExt;
-use jsonwebtoken::{Algorithm, EncodingKey, Header, encode};
+use jsonwebtoken::{Algorithm, Header, encode};
 use netcidr::api::{RouterConfig, create_router};
 use netcidr::auth::test_support;
 use netcidr::config::{AuthMode, ServerConfig};
@@ -26,13 +29,14 @@ use netcidr::ipam::operations::IpamOps;
 use netcidr::ipam::sqlite::SqliteStore;
 use netcidr::ipam::store::IpamStore;
 use netcidr::pat::{self, PatPepper};
-use rsa::pkcs8::EncodePrivateKey;
-use rsa::traits::PublicKeyParts;
-use rsa::{RsaPrivateKey, RsaPublicKey};
 use serde::Serialize;
 use serde_json::json;
 use tokio::sync::Mutex;
 use tower::ServiceExt;
+
+#[path = "common/rsa.rs"]
+mod test_rsa;
+use test_rsa::{encoding_key, generate_keypair, public_components};
 
 const TEST_KID: &str = "pat-api-test-key";
 const AUDIENCE: &str = "test-audience";
@@ -57,24 +61,15 @@ struct TestClaims {
 /// Process-wide RSA keypair shared across all tests in this binary.
 /// Generating a fresh 2048-bit key per test is slow; one keypair plus
 /// one JWKS install is enough because the cache is keyed by `kid`.
-fn keypair() -> &'static (RsaPrivateKey, RsaPublicKey) {
-    static KEYS: OnceLock<(RsaPrivateKey, RsaPublicKey)> = OnceLock::new();
-    KEYS.get_or_init(|| {
-        let mut rng = rand::thread_rng();
-        let private = RsaPrivateKey::new(&mut rng, 2048).expect("generate test RSA key");
-        let public = RsaPublicKey::from(&private);
-        (private, public)
-    })
+fn keypair() -> &'static (KeyPair, PublicKey) {
+    static KEYS: OnceLock<(KeyPair, PublicKey)> = OnceLock::new();
+    KEYS.get_or_init(generate_keypair)
 }
 
 async fn install_test_jwks() {
     let (_, public) = keypair();
-    test_support::install_jwks(
-        TEST_KID,
-        &public.n().to_bytes_be(),
-        &public.e().to_bytes_be(),
-    )
-    .await;
+    let (n, e) = public_components(public);
+    test_support::install_jwks(TEST_KID, n, e).await;
 }
 
 fn now_seconds() -> usize {
@@ -97,15 +92,7 @@ fn sign_id_token(sub: &str, email: &str) -> String {
         exp: now_seconds() + 3600,
         iat: now_seconds(),
     };
-    let pem = private
-        .to_pkcs8_pem(rsa::pkcs8::LineEnding::LF)
-        .expect("encode private key");
-    encode(
-        &header,
-        &claims,
-        &EncodingKey::from_rsa_pem(pem.as_bytes()).expect("decoding key"),
-    )
-    .expect("sign jwt")
+    encode(&header, &claims, &encoding_key(private)).expect("sign jwt")
 }
 
 struct Harness {
@@ -197,7 +184,7 @@ async fn mint_pat_in_store(
     owner_sub: &str,
 ) -> (String, String) {
     let minted = pat::mint(pepper);
-    let expires = (chrono::Utc::now() + chrono::Duration::days(30)).to_rfc3339();
+    let expires = (time::OffsetDateTime::now_utc() + time::Duration::days(30)).to_rfc3339();
     let row = store
         .pat_create(&CreatePersonalAccessToken {
             tenant_id: owner_email.to_string(),

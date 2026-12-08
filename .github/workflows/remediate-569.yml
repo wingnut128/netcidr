@@ -1,0 +1,42 @@
+name: Dependency remediation 569
+on:
+  push:
+    branches: [security/569-dependency-remediation]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  resolve:
+    if: github.ref == 'refs/heads/security/569-dependency-remediation' || github.head_ref == 'security/569-dependency-remediation'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0
+        with:
+          persist-credentials: false
+      - uses: dtolnay/rust-toolchain@29eef336d9b2848a0b548edc03f92a220660cdb8
+        with:
+          components: rustfmt, clippy
+      - name: Resolve and test
+        run: bash .github/scripts/resolve-569.sh
+      - name: Publish resolved lockfile for review
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: remediation-569-lockfile
+          path: Cargo.lock
+      - name: Clippy
+        if: success()
+        run: cargo clippy --locked --no-default-features --all-targets -- -D warnings
+      - uses: taiki-e/install-action@dfd6a81ff1efc1c100332d760e0c9edfe2ae0a51
+        if: always()
+        with:
+          tool: cargo-audit
+      - name: Audit
+        if: always()
+        run: cargo audit
+      - uses: EmbarkStudios/cargo-deny-action@bb119f768ea239e765aeaef5769558d4f21213aa
+        if: always()
+        with:
+          command: check advisories
+          arguments: --all-features

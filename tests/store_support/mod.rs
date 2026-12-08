@@ -13,6 +13,8 @@
 
 #![allow(dead_code)]
 
+use netcidr::timestamps::TimestampExt;
+
 use std::ops::Deref;
 use std::time::Duration;
 
@@ -180,7 +182,7 @@ impl<S: IpamStore + ?Sized> Seed for S {
             tenant_id,
             input,
             uuid::Uuid::new_v4().to_string(),
-            chrono::Utc::now(),
+            time::OffsetDateTime::now_utc(),
         )?;
         commit_writes(
             self,
@@ -200,7 +202,7 @@ impl<S: IpamStore + ?Sized> Seed for S {
             tenant_id,
             input,
             uuid::Uuid::new_v4().to_string(),
-            chrono::Utc::now(),
+            time::OffsetDateTime::now_utc(),
         )?;
         commit_writes(
             self,
@@ -287,7 +289,7 @@ impl<S: IpamStore + ?Sized> Seed for S {
             prefix: input.prefix.clone(),
             token_hash: input.token_hash.clone(),
             role: input.role,
-            created_at: chrono::Utc::now().to_rfc3339(),
+            created_at: time::OffsetDateTime::now_utc().to_rfc3339(),
             expires_at: input.expires_at.clone(),
             last_used_at: None,
             revoked_at: None,
