@@ -91,7 +91,7 @@ impl DnsService {
                     },
                     prefix: None,
                     ttl_default: 300,
-                    updated_at: chrono::Utc::now(),
+                    updated_at: time::OffsetDateTime::now_utc(),
                 };
                 self.repo.create_zone(&z).await?;
                 z
@@ -277,7 +277,7 @@ mod tests {
             zone_type: ZoneType::Forward,
             prefix: None,
             ttl_default: 300,
-            updated_at: chrono::Utc::now(),
+            updated_at: time::OffsetDateTime::now_utc(),
         }
     }
 

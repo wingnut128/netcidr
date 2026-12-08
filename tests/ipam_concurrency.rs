@@ -155,6 +155,7 @@ mod cross_process {
     use netcidr::ipam::store::IpamStore;
     use netcidr::pat::PatPepper;
     use netcidr::pat_lifecycle::{CreatePatRequest, PatLifecycle, PatOwner};
+    use netcidr::timestamps::TimestampExt;
 
     use super::TEST_TENANT;
     use super::store_support::Guard;
@@ -403,7 +404,7 @@ mod cross_process {
                     Err(e) => panic!("round {round}: unexpected error: {e:?}"),
                 }
             }
-            let now = chrono::Utc::now().to_rfc3339();
+            let now = time::OffsetDateTime::now_utc().to_rfc3339();
             let active = pair.stores[0]
                 .pat_count_active_for_owner(TEST_TENANT, &owner.subject, &now)
                 .await

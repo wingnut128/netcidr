@@ -6,6 +6,8 @@
 //! lifecycle, cross-tenant isolation, validation, and the
 //! "plaintext-once" contract.
 
+use netcidr::timestamps::TimestampExt;
+
 use std::sync::Arc;
 
 mod store_support;
@@ -182,7 +184,7 @@ async fn mint_pat_in_store(
     owner_sub: &str,
 ) -> (String, String) {
     let minted = pat::mint(pepper);
-    let expires = (chrono::Utc::now() + chrono::Duration::days(30)).to_rfc3339();
+    let expires = (time::OffsetDateTime::now_utc() + time::Duration::days(30)).to_rfc3339();
     let row = store
         .pat_create(&CreatePersonalAccessToken {
             tenant_id: owner_email.to_string(),

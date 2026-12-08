@@ -49,7 +49,7 @@ pub fn spawn(ops: Arc<IpamOps>, every: Duration) -> tokio::task::JoinHandle<()> 
 
 #[cfg(test)]
 mod tests {
-    use chrono::{DateTime, TimeZone, Utc};
+    use time::OffsetDateTime;
 
     use super::*;
     use crate::ipam::models::{AuditFilter, CreateAllocation, CreateCidrBlock};
@@ -57,20 +57,20 @@ mod tests {
     use crate::ipam::sqlite::SqliteStore;
     use crate::ipam::store::IpamStore;
 
-    struct At(DateTime<Utc>);
+    struct At(OffsetDateTime);
     impl Clock for At {
-        fn now(&self) -> DateTime<Utc> {
+        fn now(&self) -> OffsetDateTime {
             self.0
         }
     }
 
-    async fn ops_at(now: DateTime<Utc>, store: Arc<dyn IpamStore>) -> IpamOps {
+    async fn ops_at(now: OffsetDateTime, store: Arc<dyn IpamStore>) -> IpamOps {
         IpamOps::with_clock_and_ids(store, Arc::new(At(now)), Arc::new(UuidIds))
     }
 
     #[tokio::test]
     async fn the_spawned_task_sweeps_without_being_asked() {
-        let t0 = Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap();
+        let t0 = time::macros::datetime!(2026-10-01 12:00 UTC);
         let store = SqliteStore::in_memory().unwrap();
         store.initialize().await.unwrap();
         store.migrate().await.unwrap();
@@ -109,7 +109,7 @@ mod tests {
             .await
             .unwrap();
 
-        let later = Arc::new(ops_at(t0 + chrono::Duration::hours(1), Arc::clone(&store)).await);
+        let later = Arc::new(ops_at(t0 + time::Duration::hours(1), Arc::clone(&store)).await);
         let task = spawn(Arc::clone(&later), Duration::from_millis(20));
         let expire = AuditFilter {
             action: Some("expire".to_string()),

@@ -1,7 +1,9 @@
+use crate::timestamps::TimestampExt;
+
 use std::net::{Ipv4Addr, Ipv6Addr};
 use std::sync::Arc;
 
-use chrono::Utc;
+use time::OffsetDateTime;
 
 use crate::error::{NetcidrError, Result};
 use crate::ipam::idempotency;
@@ -770,7 +772,7 @@ impl IpamOps {
 
         Ok(IpamDump {
             version: 1,
-            exported_at: Utc::now().to_rfc3339(),
+            exported_at: OffsetDateTime::now_utc().to_rfc3339(),
             cidr_blocks,
             allocations,
         })
@@ -2835,17 +2837,16 @@ mod tests {
     }
 
     /// A clock tests can move forward.
-    struct StepClock(std::sync::Mutex<chrono::DateTime<Utc>>);
+    struct StepClock(std::sync::Mutex<time::OffsetDateTime>);
     impl crate::ipam::mutation::Clock for StepClock {
-        fn now(&self) -> chrono::DateTime<Utc> {
+        fn now(&self) -> time::OffsetDateTime {
             *self.0.lock().unwrap()
         }
     }
 
     #[tokio::test]
     async fn sweep_expires_every_tenant_and_prunes_idempotency_and_pats() {
-        use chrono::TimeZone;
-        let t0 = Utc.with_ymd_and_hms(2026, 10, 1, 12, 0, 0).unwrap();
+        let t0 = time::macros::datetime!(2026-10-01 12:00 UTC);
         let store = SqliteStore::in_memory().unwrap();
         store.initialize().await.unwrap();
         store.migrate().await.unwrap();
@@ -2901,7 +2902,7 @@ mod tests {
             token_hash: vec![1; 32],
             role: crate::auth::Role::Reader,
             created_at: t0.to_rfc3339(),
-            expires_at: (t0 + chrono::Duration::hours(1)).to_rfc3339(),
+            expires_at: (t0 + time::Duration::hours(1)).to_rfc3339(),
             last_used_at: None,
             revoked_at: None,
         };
@@ -2926,7 +2927,7 @@ mod tests {
         assert!(ops.sweep_expired().await.unwrap().is_empty());
 
         // Past the allocation TTLs only.
-        *clock.0.lock().unwrap() = t0 + chrono::Duration::minutes(2);
+        *clock.0.lock().unwrap() = t0 + time::Duration::minutes(2);
         let report = ops.sweep_expired().await.unwrap();
         assert_eq!(
             report,
@@ -2952,7 +2953,7 @@ mod tests {
         assert!(ops.sweep_expired().await.unwrap().is_empty());
 
         // A day later the idempotency records and the PAT are past expiry.
-        *clock.0.lock().unwrap() = t0 + chrono::Duration::hours(25);
+        *clock.0.lock().unwrap() = t0 + time::Duration::hours(25);
         let report = ops.sweep_expired().await.unwrap();
         assert_eq!(report.allocations_released, 0);
         assert_eq!(report.idempotency_keys_deleted, 2);
