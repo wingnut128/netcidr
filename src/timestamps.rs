@@ -34,13 +34,18 @@ pub mod serde_utc {
     use super::*;
     use serde::{Deserialize, Deserializer, Serializer};
 
-    pub fn serialize<S: Serializer>(value: &OffsetDateTime, serializer: S) -> Result<S::Ok, S::Error> {
+    pub fn serialize<S: Serializer>(
+        value: &OffsetDateTime,
+        serializer: S,
+    ) -> Result<S::Ok, S::Error> {
         let value = value.to_rfc3339();
         let utc = value.strip_suffix("+00:00").expect("UTC suffix");
         serializer.serialize_str(&format!("{utc}Z"))
     }
 
-    pub fn deserialize<'de, D: Deserializer<'de>>(deserializer: D) -> Result<OffsetDateTime, D::Error> {
+    pub fn deserialize<'de, D: Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<OffsetDateTime, D::Error> {
         let value = String::deserialize(deserializer)?;
         OffsetDateTime::parse(&value, &Rfc3339)
             .map(|value| value.to_offset(UtcOffset::UTC))
@@ -64,7 +69,10 @@ mod tests {
         ] {
             let timestamp = base.replace_nanosecond(nanos).unwrap();
             assert_eq!(timestamp.to_rfc3339(), expected);
-            assert_eq!(OffsetDateTime::parse(expected, &Rfc3339).unwrap(), timestamp);
+            assert_eq!(
+                OffsetDateTime::parse(expected, &Rfc3339).unwrap(),
+                timestamp
+            );
         }
     }
 

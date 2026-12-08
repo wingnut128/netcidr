@@ -6,11 +6,11 @@ pub mod migrations;
 mod pool;
 
 use async_trait::async_trait;
-use time::OffsetDateTime;
 use r2d2::Pool;
 use rusqlite::{Connection, OptionalExtension, TransactionBehavior, params};
 use std::path::Path;
 use std::time::Duration;
+use time::OffsetDateTime;
 
 use crate::error::{NetcidrError, Result};
 use crate::ipam::models::*;

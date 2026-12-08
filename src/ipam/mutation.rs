@@ -13,8 +13,8 @@ use std::marker::PhantomData;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 
-use time::OffsetDateTime;
 use serde::{Serialize, de::DeserializeOwned};
+use time::OffsetDateTime;
 
 use crate::audit_context::AuditContext;
 use crate::error::{NetcidrError, Result};
@@ -591,7 +591,6 @@ pub async fn execute<M: Mutation>(
 #[cfg(test)]
 mod tests {
     use std::sync::atomic::AtomicUsize;
-
 
     use super::*;
     use crate::ipam::models::CreateCidrBlock;

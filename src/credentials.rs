@@ -287,8 +287,7 @@ const EXPIRY_SKEW_SECONDS: i64 = 60;
 pub fn is_expired(expires_at: &str, skew_secs: i64) -> bool {
     match time::OffsetDateTime::parse(expires_at, &time::format_description::well_known::Rfc3339) {
         Ok(parsed) => {
-            parsed
-                <= time::OffsetDateTime::now_utc() + time::Duration::seconds(skew_secs)
+            parsed <= time::OffsetDateTime::now_utc() + time::Duration::seconds(skew_secs)
         }
         Err(_) => true,
     }

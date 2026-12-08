@@ -3,8 +3,8 @@ use crate::timestamps::TimestampExt;
 mod migrations;
 
 use async_trait::async_trait;
-use time::OffsetDateTime;
 use std::time::Duration;
+use time::OffsetDateTime;
 
 use sqlx::postgres::PgPoolOptions;
 use sqlx::{PgExecutor, PgPool, Row};

@@ -429,8 +429,6 @@ impl Mutation for RevokePat {
 mod tests {
     use std::sync::Arc;
 
-    
-
     use super::*;
     use crate::audit_context::AuditContext;
     use crate::ipam::store::Rows;

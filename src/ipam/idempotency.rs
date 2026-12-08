@@ -22,9 +22,9 @@
 use crate::timestamps::TimestampExt;
 
 use axum::http::HeaderMap;
-use time::{Duration, OffsetDateTime};
 use serde::{Serialize, de::DeserializeOwned};
 use sha2::{Digest, Sha256};
+use time::{Duration, OffsetDateTime};
 
 use crate::error::{NetcidrError, Result};
 use crate::ipam::models::IdempotencyRecord;
@@ -122,7 +122,11 @@ pub enum Claim<T> {
 /// Whether `record` stopped counting at `now`. A timestamp that doesn't
 /// parse counts as expired, so a damaged row can't wedge a key.
 fn is_expired(record: &IdempotencyRecord, now: OffsetDateTime) -> bool {
-    OffsetDateTime::parse(&record.expires_at, &time::format_description::well_known::Rfc3339).map_or(true, |at| at <= now)
+    OffsetDateTime::parse(
+        &record.expires_at,
+        &time::format_description::well_known::Rfc3339,
+    )
+    .map_or(true, |at| at <= now)
 }
 
 fn key_scope(tenant_id: &str, spec: &KeySpec) -> LockScope {
