@@ -7,6 +7,43 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.4](https://github.com/wingnut128/netcidr/compare/v0.34.3...v0.34.4) - 2026-12-08
+
+### Fixed
+
+- *(security)* remediate Rust dependency advisories ([#600](https://github.com/wingnut128/netcidr/pull/600))
+- preserve in-memory SQLite data across connection recycling ([#568](https://github.com/wingnut128/netcidr/pull/568))
+
+### Other
+
+- *(deps)* bump the cargo-minor-and-patch group with 4 updates ([#599](https://github.com/wingnut128/netcidr/pull/599))
+- *(deps)* bump anthropics/claude-code-action from 1.0.286 to 1.0.290 ([#594](https://github.com/wingnut128/netcidr/pull/594))
+- *(deps)* bump the codeql-action group with 3 updates ([#593](https://github.com/wingnut128/netcidr/pull/593))
+- *(deps)* bump EmbarkStudios/cargo-deny-action from 2.1.3 to 2.1.5 ([#596](https://github.com/wingnut128/netcidr/pull/596))
+- *(deps)* bump anchore/scan-action from 7.4.2 to 7.4.3 ([#597](https://github.com/wingnut128/netcidr/pull/597))
+- *(deps)* bump the bun-minor-and-patch group ([#598](https://github.com/wingnut128/netcidr/pull/598))
+- *(deps)* bump anchore/sbom-action from 0.24.3 to 0.24.4 ([#595](https://github.com/wingnut128/netcidr/pull/595))
+- *(deps)* bump anthropics/claude-code-action from 1.0.276 to 1.0.286 ([#588](https://github.com/wingnut128/netcidr/pull/588))
+- *(deps)* bump the cargo-minor-and-patch group with 7 updates ([#591](https://github.com/wingnut128/netcidr/pull/591))
+- *(deps-dev)* bump @testing-library/jest-dom in /dashboard
+- *(deps)* bump actions/dependency-review-action from 5.0.0 to 5.0.1 ([#585](https://github.com/wingnut128/netcidr/pull/585))
+- *(deps)* bump ossf/scorecard-action from 2.5.0 to 2.6.0 ([#587](https://github.com/wingnut128/netcidr/pull/587))
+- *(deps)* bump the codeql-action group with 3 updates ([#584](https://github.com/wingnut128/netcidr/pull/584))
+- *(deps)* bump the bun-minor-and-patch group ([#586](https://github.com/wingnut128/netcidr/pull/586))
+- *(deps)* bump EmbarkStudios/cargo-deny-action from 2.1.1 to 2.1.3 ([#590](https://github.com/wingnut128/netcidr/pull/590))
+- *(deps)* bump rust from 1.98-alpine3.23 to 1.100-alpine3.23 ([#583](https://github.com/wingnut128/netcidr/pull/583))
+- *(deps)* bump the cargo-minor-and-patch group with 3 updates ([#581](https://github.com/wingnut128/netcidr/pull/581))
+- *(deps)* bump rusqlite from 0.41.1 to 0.43.0 ([#582](https://github.com/wingnut128/netcidr/pull/582))
+- *(deps)* bump anthropics/claude-code-action from 1.0.269 to 1.0.276 ([#579](https://github.com/wingnut128/netcidr/pull/579))
+- *(deps-dev)* bump the bun-minor-and-patch group ([#580](https://github.com/wingnut128/netcidr/pull/580))
+- *(deps-dev)* bump jsdom from 30.1.3 to 31.0.0 in /dashboard
+- *(deps)* bump anthropics/claude-code-action from 1.0.266 to 1.0.269 ([#575](https://github.com/wingnut128/netcidr/pull/575))
+- *(deps)* bump the cargo-minor-and-patch group with 3 updates ([#576](https://github.com/wingnut128/netcidr/pull/576))
+- *(deps-dev)* bump the bun-minor-and-patch group ([#573](https://github.com/wingnut128/netcidr/pull/573))
+- *(deps)* bump the codeql-action group with 3 updates ([#570](https://github.com/wingnut128/netcidr/pull/570))
+- *(deps)* bump docker/login-action from 4.7.0 to 4.8.0 ([#572](https://github.com/wingnut128/netcidr/pull/572))
+- *(deps)* bump release-plz/action from 0.5.147 to 0.5.148 ([#571](https://github.com/wingnut128/netcidr/pull/571))
+
 ### Fixed
 
 - Preserve in-memory SQLite schema and data when pooled connections are recycled, while keeping independent stores isolated.
