@@ -5,8 +5,6 @@
 //! cannot both succeed. These tests prove the invariant, first within one
 //! process and then across processes sharing a database.
 
-use netcidr::timestamps::TimestampExt;
-
 use std::sync::Arc;
 
 use netcidr::error::NetcidrError;
@@ -157,6 +155,7 @@ mod cross_process {
     use netcidr::ipam::store::IpamStore;
     use netcidr::pat::PatPepper;
     use netcidr::pat_lifecycle::{CreatePatRequest, PatLifecycle, PatOwner};
+    use netcidr::timestamps::TimestampExt;
 
     use super::TEST_TENANT;
     use super::store_support::Guard;

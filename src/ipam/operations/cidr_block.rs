@@ -6,8 +6,6 @@
 //! allocations — is about the block's allocations, which are written under
 //! the same scope. `load` restores a dump into an empty tenant as one unit.
 
-use crate::timestamps::TimestampExt;
-
 use std::collections::HashMap;
 
 use super::allocation::{LIVE, new_allocation};
@@ -252,6 +250,7 @@ mod tests {
     use std::sync::Arc;
     use std::sync::atomic::{AtomicUsize, Ordering};
 
+    use crate::timestamps::TimestampExt;
     use time::OffsetDateTime;
 
     use super::*;

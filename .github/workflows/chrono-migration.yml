@@ -19,7 +19,6 @@ jobs:
           components: rustfmt, clippy
       - name: Resolve MCP and timestamp dependencies
         run: |
-          cargo update -p rmcp --precise 3.12.1
           cargo metadata --all-features --locked --format-version 1 > dependency-graph.json
           python3 - <<'PY'
           import json, tomllib
@@ -31,8 +30,8 @@ jobs:
               if any(p["name"] == "chrono" for p in packages):
                   raise SystemExit("chrono remains in dependency graph")
           PY
-      - name: Format candidate
-        run: cargo fmt --all
+      - name: Check formatting
+        run: cargo fmt --all -- --check
       - name: Publish candidate for review
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
