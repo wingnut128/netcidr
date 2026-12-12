@@ -7,9 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.5](https://github.com/wingnut128/netcidr/compare/v0.34.4...v0.34.5) - 2026-12-12
+
 ### Fixed
 
-- *(deps)* bump `serde`, `serde_core` and `serde_derive` from yanked 1.0.229 to 1.0.230
+- *(deps)* bump yanked serde 1.0.229 to 1.0.230 ([#605](https://github.com/wingnut128/netcidr/pull/605))
+
+### Other
+
+- *(deps)* bump rust from `9577a4e` to `b9b9d6f` ([#602](https://github.com/wingnut128/netcidr/pull/602))
 
 ## [0.34.4](https://github.com/wingnut128/netcidr/compare/v0.34.3...v0.34.4) - 2026-12-08
 
