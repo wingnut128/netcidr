@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- *(docker)* silence Cargo 1.100's `unused_dependencies` warnings in the dependency-caching build step ([#606](https://github.com/wingnut128/netcidr/issues/606))
+
 ## [0.34.5](https://github.com/wingnut128/netcidr/compare/v0.34.4...v0.34.5) - 2026-12-12
 
 ### Fixed

@@ -52,9 +52,12 @@ WORKDIR /app
 # Copy manifests first for better caching
 COPY Cargo.toml Cargo.lock ./
 
-# Create dummy src to build dependencies
+# Create dummy src to build dependencies. The stub uses no crates, so Cargo's
+# `unused_dependencies` lint (warn by default since 1.100) would flag every
+# dependency; silence warnings for this caching step only.
 RUN mkdir src && \
     echo "fn main() {}" > src/main.rs && \
+    CARGO_BUILD_WARNINGS=allow \
     cargo build --release --no-default-features --features "${FEATURES}" && \
     rm -rf src
 
