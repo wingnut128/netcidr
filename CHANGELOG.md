@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- *(deps)* bump `serde`, `serde_core` and `serde_derive` from yanked 1.0.229 to 1.0.230
+
 ## [0.34.4](https://github.com/wingnut128/netcidr/compare/v0.34.3...v0.34.4) - 2026-12-08
 
 ### Fixed
