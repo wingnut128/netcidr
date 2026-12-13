@@ -7,6 +7,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.34.7](https://github.com/wingnut128/netcidr/compare/v0.34.6...v0.34.7) - 2026-12-13
+
+### Other
+
+- *(deps)* bump the cargo-minor-and-patch group with 4 updates ([#610](https://github.com/wingnut128/netcidr/pull/610))
+- *(deps-dev)* bump the bun-minor-and-patch group ([#612](https://github.com/wingnut128/netcidr/pull/612))
+- *(deps)* bump anthropics/claude-code-action from 1.0.290 to 1.0.296 ([#613](https://github.com/wingnut128/netcidr/pull/613))
+- *(deps)* bump release-plz/action from 0.5.148 to 0.5.149 ([#614](https://github.com/wingnut128/netcidr/pull/614))
+
 ## [0.34.6](https://github.com/wingnut128/netcidr/compare/v0.34.5...v0.34.6) - 2026-12-12
 
 ### Fixed
